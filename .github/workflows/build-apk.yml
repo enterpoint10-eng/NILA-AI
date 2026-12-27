@@ -12,33 +12,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get source code
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install Flutter
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Create Flutter project
-        run: flutter create --project-name nila_ai --platforms android build_app
+      - name: Create Android project
+        run: flutter create --platforms=android --org com.nilaai --project-name nila_ai build_app
 
-      - name: Add NILA AI files
+      - name: Copy source files
         run: |
           cp pubspec.yaml build_app/pubspec.yaml
           mkdir -p build_app/lib
           cp main.dart build_app/lib/main.dart
 
-      - name: Add Android permissions
+      - name: Add permissions
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("build_app/android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          permissions = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
-          s = s.replace('<application', permissions + '<application', 1)
-          p.write_text(s)
-          PY
+          python3 -c "from pathlib import Path; p=Path('build_app/android/app/src/main/AndroidManifest.xml'); s=p.read_text(); s=s.replace('<application', '<uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.RECORD_AUDIO\"/><application', 1); p.write_text(s)"
 
       - name: Get dependencies
         working-directory: build_app
