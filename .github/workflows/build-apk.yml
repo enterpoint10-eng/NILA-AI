@@ -30,7 +30,7 @@ jobs:
       - name: Copy source files
         run: |
           cp pubspec.yaml build_app/pubspec.yaml
-          cp -r lib build_app/lib
+          cp main.dart build_app/lib/main.dart
           cd build_app
           flutter pub get
 
