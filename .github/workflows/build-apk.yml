@@ -4,44 +4,49 @@ name: Build NILA AI APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout source
+      - name: Get source code
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Flutter
+      - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
-      - name: Create Android project
-        run: flutter create --platforms=android --org com.nilaai --project-name nila_ai build_app
+      - name: Create Flutter project
+        run: flutter create --project-name nila_ai --platforms android build_app
 
-      - name: Copy source files
+      - name: Add NILA AI files
         run: |
           cp pubspec.yaml build_app/pubspec.yaml
+          mkdir -p build_app/lib
           cp main.dart build_app/lib/main.dart
-          cd build_app
-          flutter pub get
 
-      - name: Add microphone permission
+      - name: Add Android permissions
         run: |
-          python3 -c "from pathlib import Path; p=Path('build_app/android/app/src/main/AndroidManifest.xml'); s=p.read_text(); permission='<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>'; p.write_text(s if permission in s else s.replace('<application', permission+'\n    <application', 1))"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("build_app/android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+          s = s.replace('<application', permissions + '<application', 1)
+          p.write_text(s)
+          PY
+
+      - name: Get dependencies
+        working-directory: build_app
+        run: flutter pub get
 
       - name: Build APK
-        run: |
-          cd build_app
-          flutter build apk --release
+        working-directory: build_app
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
